@@ -40,6 +40,7 @@ node-current-version:
 node-latest-version:
 	@$(PY) scripts/update_node_version.py --latest
 
+.PHONY: clean build test
 clean:
 	rm -rf dist
 	rm -rf .venv
