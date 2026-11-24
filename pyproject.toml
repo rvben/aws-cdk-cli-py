@@ -88,3 +88,6 @@ publish-url = "https://upload.pypi.org/legacy/"
 name = "testpypi"
 url = "https://test.pypi.org/simple"
 publish-url = "https://test.pypi.org/legacy/"
+
+[tool.uv]
+exclude-newer = "7 days"
