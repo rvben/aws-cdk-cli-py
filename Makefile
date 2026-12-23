@@ -11,7 +11,7 @@ CDK_VERSION ?= $(shell npm view aws-cdk version)
 WRAPPER_VERSION ?= $(CDK_VERSION)
 
 $(VENV): pyproject.toml
-	@[[ -d $(VENV) ]] || uv venv --python-fetch automatic --python-preference only-managed -q
+	@[[ -d $(VENV) ]] || uv venv --python-preference only-managed -q
 	@uv sync
 	@touch $(VENV)
 
