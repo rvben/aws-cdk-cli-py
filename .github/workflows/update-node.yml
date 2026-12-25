@@ -53,7 +53,7 @@ jobs:
             echo "Node.js already up to date."
             exit 0
           fi
-          python3 scripts/update_node_version.py "$LATEST"
+          make node-update NODE_VERSION="$LATEST"
           echo "changed=true" >> "$GITHUB_OUTPUT"
           echo "version=${LATEST}" >> "$GITHUB_OUTPUT"
 
@@ -68,24 +68,7 @@ jobs:
         if: steps.update.outputs.changed == 'true'
         env:
           EXPECTED: ${{ steps.update.outputs.version }}
-        run: |
-          set -euo pipefail
-          AFTER=$(make -s node-current-version)
-          if [ "$AFTER" != "$EXPECTED" ]; then
-            echo "Error: constants.py reports ${AFTER}, expected ${EXPECTED}" >&2
-            exit 1
-          fi
-          python3 -c "
-          import os
-          from aws_cdk_cli import constants
-          expected = os.environ['EXPECTED']
-          assert constants.NODE_VERSION == expected, constants.NODE_VERSION
-          for system, machines in constants.NODE_URLS.items():
-              for machine, url in machines.items():
-                  assert expected in url, url
-                  assert constants.NODE_CHECKSUMS[system][machine], (system, machine)
-          print(f'constants.py is consistent at {expected}')
-          "
+        run: make node-verify NODE_VERSION="$EXPECTED"
 
       - name: Commit
         if: steps.update.outputs.changed == 'true'

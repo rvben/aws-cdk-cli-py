@@ -22,7 +22,7 @@ version:
 # These targets are pure-Python and need neither a virtualenv nor npm. The empty
 # overrides stop `.EXPORT_ALL_VARIABLES` from expanding the npm-backed
 # CDK_VERSION/WRAPPER_VERSION (a `npm view` network call) into their environment.
-NO_NPM_TARGETS := check-cdk-update node-current-version node-latest-version
+NO_NPM_TARGETS := ci-tools check-cdk-update node-current-version node-latest-version node-update node-verify
 $(NO_NPM_TARGETS): CDK_VERSION :=
 $(NO_NPM_TARGETS): WRAPPER_VERSION :=
 
@@ -40,7 +40,29 @@ node-current-version:
 node-latest-version:
 	@$(PY) scripts/update_node_version.py --latest
 
-.PHONY: clean build test
+# Rewrite constants.py to bundle Node.js NODE_VERSION, with its checksums.
+# Usage: make node-update NODE_VERSION=22.24.0
+node-update:
+	@test -n "$(NODE_VERSION)" || { echo "Error: NODE_VERSION is required" >&2; exit 1; }
+	$(PY) scripts/update_node_version.py "$(NODE_VERSION)"
+
+# Prove an update landed: read the version back rather than trusting the
+# update's exit code, then check the module parses and agrees with itself.
+# Usage: make node-verify NODE_VERSION=22.24.0
+node-verify:
+	@test -n "$(NODE_VERSION)" || { echo "Error: NODE_VERSION is required" >&2; exit 1; }
+	@after=$$($(PY) scripts/update_node_version.py --current); \
+	if [ "$$after" != "$(NODE_VERSION)" ]; then \
+		echo "Error: constants.py reports $$after, expected $(NODE_VERSION)" >&2; \
+		exit 1; \
+	fi
+	$(PY) -m scripts.verify_node_update "$(NODE_VERSION)"
+
+# Runner setup for the CI jobs: the uv that make's targets call.
+ci-tools:
+	pip install uv==0.14.0
+
+.PHONY: clean build test ci-tools node-update node-verify
 clean:
 	rm -rf dist
 	rm -rf .venv

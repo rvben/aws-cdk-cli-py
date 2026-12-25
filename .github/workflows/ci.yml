@@ -46,7 +46,7 @@ jobs:
           node-version: '22'
 
       - name: Install uv
-        run: pip install uv
+        run: make ci-tools
 
       # CDK_VERSION defaults to the current upstream release, so no version
       # needs threading in here the way the release path threads one from its
